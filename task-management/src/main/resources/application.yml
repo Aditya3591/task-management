@@ -1,0 +1,23 @@
+spring:
+  r2dbc:
+    url: r2dbc:mysql://localhost:3306/taskmanager_db
+    username: ${DB_USERNAME:taskmanager_user}
+    password: ${DB_PASSWORD}
+    pool:
+      enabled: true
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org.springframework.r2dbc: DEBUG
+    io.r2dbc: DEBUG
