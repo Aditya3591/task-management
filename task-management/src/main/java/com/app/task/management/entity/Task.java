@@ -1,6 +1,8 @@
 package com.app.task.management.entity;
 
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
@@ -11,6 +13,8 @@ import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
+@Builder
+@AllArgsConstructor
 @Table("tasks")
 public class Task {
 

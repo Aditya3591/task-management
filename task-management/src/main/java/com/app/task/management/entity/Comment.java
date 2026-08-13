@@ -1,5 +1,7 @@
 package com.app.task.management.entity;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.relational.core.mapping.Column;
@@ -10,6 +12,8 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @Table("comments")
+@Builder
+@AllArgsConstructor
 public class Comment {
 
     private Long id;
@@ -17,10 +21,10 @@ public class Comment {
     private String content;
 
     @Column("task_id")
-    private String taskId;
+    private Long taskId;
 
     @Column("user_id")
-    private String userId;
+    private Long userId;
 
     @Column("created_at")
     private LocalDateTime createdAt;
