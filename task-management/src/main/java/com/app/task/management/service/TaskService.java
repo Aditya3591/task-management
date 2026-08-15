@@ -2,7 +2,7 @@ package com.app.task.management.service;
 
 
 import com.app.task.management.dto.TaskRequest;
-import com.app.task.management.dto.TaskResponse;
+import com.app.task.management.dto.TaskDetailsResponse;
 import com.app.task.management.entity.Comment;
 import com.app.task.management.entity.Label;
 import com.app.task.management.entity.Task;
@@ -63,12 +63,14 @@ public class TaskService {
                 .switchIfEmpty(Mono.error(new ValidationException("Task with id " + id + " does not exist")));
     }
 
-    public Flux<Task> getTaskByProjectId(Long projectId) {
+    public Flux<Task> getTaskByProject(Long projectId) {
         return taskRepository.findByProjectId(projectId)
                 .switchIfEmpty(Mono.error(new ValidationException("Task with project id " + projectId + " does not exist")));
     }
 
-    public Flux<Task> getTaskByAssigneeId(Long assigneeId) {
+
+
+    public Flux<Task> getTaskByAssignee(Long assigneeId) {
         return taskRepository.findByAssigneeId(assigneeId)
                 .switchIfEmpty(Mono.error(new ValidationException("Task with assignee id " + assigneeId + " does not exist")));
     }
@@ -98,7 +100,7 @@ public class TaskService {
     }
 
 
-    public Mono<TaskResponse> getTaskWithDetails(Long taskId) {
+    public Mono<TaskDetailsResponse> getTaskWithDetails(Long taskId) {
 
         Mono<Task> task = taskRepository.findById(taskId)
                 .switchIfEmpty(Mono.error(new ValidationException("Task with id " + taskId + " does not exist")));
@@ -111,12 +113,14 @@ public class TaskService {
                 .collectList();
 
         return Mono.zip(task, comment, labels)
-                .map(tuple -> TaskResponse.builder()
+                .map(tuple -> TaskDetailsResponse.builder()
                         .task(tuple.getT1())
                         .comments(tuple.getT2())
                         .labels(tuple.getT3())
                         .build());
     }
+
+
 
 
 

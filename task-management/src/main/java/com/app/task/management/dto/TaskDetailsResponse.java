@@ -15,7 +15,7 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class TaskResponse {
+public class TaskDetailsResponse {
 
     private Task task;
     private List<Label> labels;
