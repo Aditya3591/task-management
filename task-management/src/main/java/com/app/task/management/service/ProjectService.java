@@ -19,6 +19,7 @@ public class ProjectService {
 
     public Mono<Project> createProject(ProjectRequest projectRequest, Long ownerId) {
 
+
         Project newProject = Project.builder()
                 .name(projectRequest.getName())
                 .description(projectRequest.getDescription())
@@ -43,6 +44,7 @@ public class ProjectService {
     public Mono<Project> updateProject(Long projectId, ProjectRequest projectRequest, Long requesterId) {
 
         return projectRepository.findById(projectId)
+                .switchIfEmpty(Mono.error(new Exception("Project with id " + projectId + " does not exist")))
                 .flatMap(existingproject -> {
                     if (!existingproject.getOwnerId().equals(requesterId)) {
                         return Mono.error(new Exception("Project with id " + projectId + " does not exist"));

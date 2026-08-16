@@ -6,6 +6,7 @@ import com.app.task.management.service.ProjectService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -21,7 +22,7 @@ public class ProjectController {
 
     @PostMapping
     public Mono<ResponseEntity<Project>> createProject(@RequestBody ProjectRequest request,
-                                                       @RequestParam Long ownerId) {
+                                                       @AuthenticationPrincipal Long ownerId) {
         return projectService.createProject(request, ownerId)
                 .map(project -> ResponseEntity.status(HttpStatus.CREATED).body(project));
     }
@@ -42,14 +43,14 @@ public class ProjectController {
     @PutMapping("/{id}")
     public Mono<ResponseEntity<Project>> updateProject(@PathVariable Long id,
                                                        @RequestBody ProjectRequest request,
-                                                       @RequestParam Long requesterId) {
+                                                       @AuthenticationPrincipal Long requesterId) {
         return projectService.updateProject(id, request, requesterId)
                 .map(ResponseEntity::ok);
     }
 
     @DeleteMapping("/{id}")
     public Mono<ResponseEntity<Void>> deleteProject(@PathVariable Long id,
-                                                    @RequestParam Long requesterId) {
+                                                    @AuthenticationPrincipal Long requesterId) {
         return projectService.deleteProject(id, requesterId)
                 .then(Mono.just(ResponseEntity.noContent().<Void>build()));
     }
