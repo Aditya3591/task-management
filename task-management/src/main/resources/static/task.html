@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Details</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f4f5f7;
+            margin: 0;
+            padding: 32px;
+            max-width: 720px;
+        }
+        .edit-task-form {
+            background: white; padding: 20px; border-radius: 8px;
+            margin-bottom: 20px; display: none;
+        }
+        .edit-task-form input, .edit-task-form textarea, .edit-task-form select {
+            display: block; width: 100%; box-sizing: border-box;
+            margin-bottom: 10px; padding: 8px; border: 1px solid #ddd; border-radius: 4px;
+        }
+        button.danger { background: #c0392b; }
+
+        a.back-link { color: #4285F4; text-decoration: none; font-size: 14px; }
+        h1 { font-size: 22px; margin: 8px 0 4px 0; }
+        .meta { color: #666; font-size: 14px; margin-bottom: 4px; }
+        .description { margin: 12px 0 24px 0; }
+        section { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        section h2 { font-size: 15px; margin: 0 0 12px 0; }
+        .label-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 10px; border-radius: 12px; color: white;
+            font-size: 13px; margin: 0 6px 6px 0;
+        }
+        .label-chip button {
+            background: none; border: none; color: white; cursor: pointer;
+            font-size: 13px; padding: 0; line-height: 1;
+        }
+        .attach-row { display: flex; gap: 8px; margin-top: 12px; }
+        .attach-row select { flex: 1; padding: 6px; }
+        .new-label-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+        .new-label-row input[type="text"] { flex: 1; padding: 6px; }
+        button {
+            padding: 6px 14px; border: none; border-radius: 6px;
+            background: #4285F4; color: white; cursor: pointer; font-size: 14px;
+        }
+        .comment {
+            border-bottom: 1px solid #eee; padding: 10px 0;
+        }
+        .comment:last-child { border-bottom: none; }
+        .comment .who { font-size: 12px; color: #888; margin-bottom: 4px; }
+        textarea { width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 8px; }
+        #error-msg { color: #c0392b; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+<div style="display:flex; justify-content:space-between; align-items:center;">
+    <a class="back-link" id="back-link" href="#">&larr; Back to Project</a>
+    <div>
+        <button id="edit-task-btn">Edit</button>
+        <button class="danger" id="delete-task-btn">Delete</button>
+    </div>
+</div>
+<h1 id="task-title">Loading...</h1>
+<div class="meta" id="task-meta"></div>
+<div class="description" id="task-description"></div>
+<div class="edit-task-form" id="edit-task-form">
+    <input type="text" id="edit-title" placeholder="Task title">
+    <textarea id="edit-description" placeholder="Description"></textarea>
+    <select id="edit-status">
+        <option value="TODO">TODO</option>
+        <option value="IN_PROGRESS">IN_PROGRESS</option>
+        <option value="DONE">DONE</option>
+    </select>
+    <select id="edit-priority">
+        <option value="LOW">LOW</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="HIGH">HIGH</option>
+    </select>
+    <input type="number" id="edit-assignee" placeholder="Assignee user id">
+    <input type="datetime-local" id="edit-due-date">
+    <button id="save-task-btn">Save Changes</button>
+</div>
+
+<div id="error-msg"></div>
+
+<section>
+    <h2>Labels</h2>
+    <div id="label-chips"></div>
+    <div class="attach-row">
+        <select id="label-select"><option>Loading labels...</option></select>
+        <button id="attach-label-btn">Attach</button>
+    </div>
+    <div class="new-label-row">
+        <input type="text" id="new-label-name" placeholder="New label name">
+        <input type="color" id="new-label-color" value="#4285F4">
+        <button id="create-label-btn">Create Label</button>
+    </div>
+</section>
+
+<section>
+    <h2>Comments</h2>
+    <div id="comments-list"></div>
+    <textarea id="new-comment" placeholder="Add a comment..." rows="3"></textarea>
+    <button id="post-comment-btn">Post Comment</button>
+</section>
+
+<script src="/js/common.js"></script>
+<script>
+    requireAuth();
+
+    const params = new URLSearchParams(window.location.search);
+    const taskId = params.get('taskId');
+
+    let attachedLabelIds = new Set();
+
+    async function loadTaskDetails() {
+        const response = await apiFetch(`/api/tasks/${taskId}/details`);
+        if (!response) return;
+        if (!response.ok) {
+            document.getElementById('error-msg').textContent = 'Could not load task.';
+            return;
+        }
+
+        const data = await response.json();
+        const task = data.task;
+        currentTask = task;
+
+        const commentUserIds = data.comments.map(c => c.userId);
+        await resolveUserNames([task.assigneeId, ...commentUserIds]);
+
+        document.getElementById('back-link').href = `/project.html?projectId=${task.projectId}`;
+        document.getElementById('task-title').textContent = task.title;
+        document.getElementById('task-meta').textContent =
+            `${task.status} · ${task.priority} priority` +
+            (task.assigneeId ? ` · assigned to ${userNameCache[task.assigneeId]}` : ' · unassigned');
+        document.getElementById('task-description').textContent = task.description || '';
+        document.getElementById('edit-task-btn').addEventListener('click', () => {
+            document.getElementById('edit-title').value = currentTask.title;
+            document.getElementById('edit-description').value = currentTask.description || '';
+            document.getElementById('edit-status').value = currentTask.status;
+            document.getElementById('edit-priority').value = currentTask.priority;
+            document.getElementById('edit-assignee').value = currentTask.assigneeId || '';
+            document.getElementById('edit-due-date').value = currentTask.dueDate ? currentTask.dueDate.slice(0, 16) : '';
+            document.getElementById('edit-task-form').style.display = 'block';
+        });
+
+        document.getElementById('save-task-btn').addEventListener('click', async () => {
+            document.getElementById('error-msg').textContent = '';
+            const dueDateRaw = document.getElementById('edit-due-date').value;
+
+            const body = {
+                title: document.getElementById('edit-title').value,
+                description: document.getElementById('edit-description').value,
+                status: document.getElementById('edit-status').value,
+                priority: document.getElementById('edit-priority').value,
+                projectId: currentTask.projectId,
+                assigneeId: parseInt(document.getElementById('edit-assignee').value, 10),
+                dueDate: dueDateRaw ? dueDateRaw + ':00' : null
+            };
+
+            const response = await apiFetch(`/api/tasks/${taskId}`, { method: 'PUT', body: JSON.stringify(body) });
+            if (!response) return;
+            if (!response.ok) {
+                document.getElementById('error-msg').textContent = 'Could not update task.';
+                return;
+            }
+            document.getElementById('edit-task-form').style.display = 'none';
+            loadTaskDetails();
+        });
+
+        document.getElementById('delete-task-btn').addEventListener('click', async () => {
+            if (!confirm('Delete this task? This cannot be undone.')) return;
+
+            const response = await apiFetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+            if (!response) return;
+            if (!response.ok) {
+                document.getElementById('error-msg').textContent = 'Could not delete task.';
+                return;
+            }
+            window.location.href = `/project.html?projectId=${currentTask.projectId}`;
+        });
+        attachedLabelIds = new Set(data.labels.map(l => l.id));
+        document.getElementById('label-chips').innerHTML = data.labels.length
+            ? data.labels.map(l => `
+            <span class="label-chip" style="background:${l.color}">
+                ${l.name}
+                <button onclick="detachLabel(${l.id})">&times;</button>
+            </span>
+          `).join('')
+            : '<span class="meta">No labels yet.</span>';
+
+        document.getElementById('comments-list').innerHTML = data.comments.length
+            ? data.comments.map(c => `
+            <div class="comment">
+                <div class="who">${userNameCache[c.userId]} &middot; ${new Date(c.createdAt).toLocaleString()}</div>
+                <div>${c.content}</div>
+            </div>
+          `).join('')
+            : '<p class="meta">No comments yet.</p>';
+
+        loadLabelDropdown();
+    }
+
+    async function loadLabelDropdown() {
+        const response = await apiFetch('/api/labels');
+        if (!response || !response.ok) return;
+
+        const allLabels = await response.json();
+        const available = allLabels.filter(l => !attachedLabelIds.has(l.id));
+
+        const select = document.getElementById('label-select');
+        select.innerHTML = available.length
+            ? available.map(l => `<option value="${l.id}">${l.name}</option>`).join('')
+            : '<option value="">No more labels to attach</option>';
+    }
+
+    document.getElementById('attach-label-btn').addEventListener('click', async () => {
+        const labelId = document.getElementById('label-select').value;
+        if (!labelId) return;
+
+        const response = await apiFetch(`/api/tasks/${taskId}/labels/${labelId}`, { method: 'POST' });
+        if (!response) return;
+        if (!response.ok) {
+            document.getElementById('error-msg').textContent = 'Could not attach label.';
+            return;
+        }
+        loadTaskDetails();
+    });
+
+    window.detachLabel = async function(labelId) {
+        const response = await apiFetch(`/api/tasks/${taskId}/labels/${labelId}`, { method: 'DELETE' });
+        if (!response) return;
+        loadTaskDetails();
+    };
+
+    document.getElementById('create-label-btn').addEventListener('click', async () => {
+        const name = document.getElementById('new-label-name').value;
+        const color = document.getElementById('new-label-color').value;
+        if (!name) return;
+
+        document.getElementById('error-msg').textContent = '';
+        const response = await apiFetch('/api/labels', {
+            method: 'POST',
+            body: JSON.stringify({ name, color })
+        });
+        if (!response) return;
+        if (!response.ok) {
+            document.getElementById('error-msg').textContent = 'Label name might already exist.';
+            return;
+        }
+        document.getElementById('new-label-name').value = '';
+        loadLabelDropdown();
+    });
+
+    document.getElementById('post-comment-btn').addEventListener('click', async () => {
+        const content = document.getElementById('new-comment').value;
+        if (!content) return;
+
+        const response = await apiFetch(`/api/tasks/${taskId}/comments`, {
+            method: 'POST',
+            body: JSON.stringify({ content })
+        });
+        if (!response) return;
+        if (!response.ok) {
+            document.getElementById('error-msg').textContent = 'Could not post comment.';
+            return;
+        }
+        document.getElementById('new-comment').value = '';
+        loadTaskDetails();
+    });
+
+    loadTaskDetails();
+</script>
+</body>
+</html>

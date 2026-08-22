@@ -14,6 +14,7 @@ import org.springframework.security.web.server.authentication.ServerAuthenticati
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
 @Component
@@ -46,14 +47,9 @@ public class OAuth2SuccessHandler implements ServerAuthenticationSuccessHandler 
                     String token = jwtService.generateToken(user.getId(), user.getRole());
 
                     ServerHttpResponse response = webFilterExchange.getExchange().getResponse();
-                    response.setStatusCode(HttpStatus.OK);
-                    response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                    response.setStatusCode(HttpStatus.FOUND);
+                    response.getHeaders().setLocation(URI.create("/dashboard.html?token=" + token));
 
-                    String body = "{\"token\": \"" + token + "\"}";
-                    DataBuffer buffer = response.bufferFactory()
-                            .wrap(body.getBytes(StandardCharsets.UTF_8));
-
-                    return response.writeWith(Mono.just(buffer));
+                    return response.setComplete();
                 });
-    }
-}
+}}

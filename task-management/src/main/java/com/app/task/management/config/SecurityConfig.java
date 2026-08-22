@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers("/oauth2/**", "/login/**").permitAll()
+                        .pathMatchers("/", "/*.html", "/js/**", "/css/**").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/projects").hasAuthority("ROLE_ADMIN")
                         .pathMatchers(HttpMethod.DELETE, "/api/projects/**").hasAuthority("ROLE_ADMIN")
                         .anyExchange().authenticated()
@@ -40,7 +41,7 @@ public class SecurityConfig {
                 .oauth2Login(oauth2 -> oauth2
                         .authenticationSuccessHandler(oAuth2SuccessHandler)
                 )
-                .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .addFilterAfter(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .build();

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Management - Login</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f4f5f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-card {
+            background: white;
+            padding: 48px 40px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            text-align: center;
+            width: 320px;
+        }
+        h1 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .google-btn {
+            display: inline-block;
+            width: 100%;
+            padding: 12px 0;
+            background: #4285F4;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 500;
+            box-sizing: border-box;
+        }
+        .google-btn:hover {
+            background: #3367D6;
+        }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <h1>Task Management</h1>
+    <p>Sign in to view your projects and tasks</p>
+    <a class="google-btn" href="/oauth2/authorization/google">Login with Google</a>
+</div>
+
+<script>
+    // If we already have a token from a previous session, skip straight to the dashboard
+    if (localStorage.getItem('jwt')) {
+        window.location.href = '/dashboard.html';
+    }
+</script>
+</body>
+</html>
