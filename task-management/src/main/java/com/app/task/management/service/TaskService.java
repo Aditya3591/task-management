@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -32,29 +33,46 @@ public class TaskService {
     @Autowired
     private TaskLabelRepository taskLabelRepository;
 
+    @Autowired
+    private UserService userService;
+
 
     private static final Set<String> VALID_STATUSES = Set.of("TODO", "IN_PROGRESS", "DONE");
     private static final Set<String> VALID_PRIORITIES = Set.of("LOW", "MEDIUM", "HIGH");
 
 
-    public Mono<Task> createTask(TaskRequest request) {
-
+    public Mono<Task> createTask(TaskRequest request, Long requesterId) {
         return validateStatus(request.getStatus())
                 .then(validatePriority(request.getPriority()))
-                .then(projectRepository.findById(request.getProjectId())
-                        .switchIfEmpty(Mono.error(new ValidationException("Project with id " + request.getProjectId() + " does not exist")))
-                        .flatMap(project -> {
+                .then(projectRepository.findById(request.getProjectId()))
+                .switchIfEmpty(Mono.error(new ValidationException(
+                        "Project not found with id: " + request.getProjectId())))
+                .flatMap(project -> userService.getUserById(requesterId)
+                        .flatMap(requester -> {
+                            Long assigneeId = request.getAssigneeId();
+
+                            if ("MEMBER".equals(requester.getRole())) {
+                                if (assigneeId == null) {
+                                    assigneeId = requesterId;
+                                } else if (!assigneeId.equals(requesterId)) {
+                                    return Mono.error(new ValidationException(
+                                            "Members can only assign tasks to themselves"));
+                                }
+                            }
+
                             Task newTask = Task.builder()
                                     .title(request.getTitle())
                                     .description(request.getDescription())
                                     .status(request.getStatus())
                                     .priority(request.getPriority())
                                     .projectId(request.getProjectId())
+                                    .assigneeId(assigneeId)
+                                    .dueDate(request.getDueDate())
+                                    .createdAt(LocalDateTime.now())
                                     .build();
                             return taskRepository.save(newTask);
-                        }));
-
-
+                        })
+                );
     }
 
 

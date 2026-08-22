@@ -8,6 +8,7 @@ import com.app.task.management.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -20,8 +21,9 @@ public class TaskController {
     private TaskService taskService;
 
     @PostMapping
-    public Mono<ResponseEntity<Task>> createTask(@RequestBody TaskRequest request) {
-        return taskService.createTask(request)
+    public Mono<ResponseEntity<Task>> createTask(@RequestBody TaskRequest request,
+                                                 @AuthenticationPrincipal Long requesterId) {
+        return taskService.createTask(request, requesterId)
                 .map(task -> ResponseEntity.status(HttpStatus.CREATED).body(task));
     }
 
